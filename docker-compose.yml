@@ -1,0 +1,25 @@
+services:
+  app:
+    build: .
+    image: pokemon-ebay-automation
+    container_name: pokemon-ebay-automation
+    restart: unless-stopped
+    # Docker creates a missing ./data as root, which this user cannot write to.
+    # Before the first start: mkdir -p data && chown 99:100 data
+    user: "${PUID:-99}:${PGID:-100}"
+    env_file: .env
+    environment:
+      # Set here so that a DATA_DIR in .env cannot point outside the volume.
+      DATA_DIR: /data
+      TZ: ${TZ:-Europe/London}
+    ports:
+      # LAN only: do not forward this port on the router.
+      - "8085:8085"
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8085/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
